@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local runs. In production set each one with:
+#   npx wrangler secret put NAME
+SLACK_CLIENT_ID=
+SLACK_CLIENT_SECRET=
+SLACK_SIGNING_SECRET=
+# 32 random bytes, base64: openssl rand -base64 32
+TOKEN_ENCRYPTION_KEY=
+# Any long random string: openssl rand -hex 32
+APP_SECRET=

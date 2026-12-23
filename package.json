@@ -1,0 +1,22 @@
+{
+  "name": "prayer-status",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Slack app that sets your status and pauses notifications during prayer times. Runs free on Cloudflare Workers.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply prayer-status --local",
+    "db:migrate:remote": "wrangler d1 migrations apply prayer-status --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

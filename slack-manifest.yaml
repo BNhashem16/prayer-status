@@ -1,0 +1,36 @@
+# Create the Slack app from this file: https://api.slack.com/apps -> Create New App -> From a manifest.
+# Replace every YOUR-WORKER-URL with your Worker URL, e.g. https://prayer-status.example.workers.dev
+display_information:
+  name: Prayer Status
+  description: Sets your Slack status and pauses notifications at prayer times.
+  long_description: Prayer Status changes your Slack status to "At prayer" and turns on Do Not Disturb at each prayer time for your city, then puts your old status back. Prayer times come from the free Aladhan API. Choose your prayers, length, Jumu'ah length, emoji and text with the /prayer command.
+  background_color: "#1d6b4f"
+features:
+  bot_user:
+    display_name: Prayer Status
+    always_online: false
+  slash_commands:
+    - command: /prayer
+      url: YOUR-WORKER-URL/slack/commands
+      description: See and change your prayer status settings
+      usage_hint: help | today | settings | pause | resume
+      should_escape: false
+oauth_config:
+  redirect_urls:
+    - YOUR-WORKER-URL/slack/oauth/callback
+  scopes:
+    bot:
+      - commands
+    user:
+      - users.profile:read
+      - users.profile:write
+      - dnd:write
+settings:
+  event_subscriptions:
+    request_url: YOUR-WORKER-URL/slack/events
+    bot_events:
+      - app_uninstalled
+      - tokens_revoked
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

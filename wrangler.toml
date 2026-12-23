@@ -1,0 +1,26 @@
+name = "prayer-status"
+main = "src/index.ts"
+compatibility_date = "2026-12-15"
+
+# Free plan allows 5 cron triggers per account. This Worker uses 2:
+# every minute  -> start and end prayer blocks
+# minute 7      -> fetch prayer times for the next days and clean old rows
+[triggers]
+crons = ["* * * * *", "7 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "prayer-status"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+migrations_dir = "migrations"
+
+[vars]
+# Your Worker URL, without a trailing slash.
+APP_URL = "https://prayer-status.YOUR-SUBDOMAIN.workers.dev"
+
+# Optional, after the first deploy: lets one cron run hand extra users to
+# more runs of the same Worker (each run may only make 50 outside requests).
+# Without it the Worker handles 15 users a minute and catches up next minute.
+# [[services]]
+# binding = "SELF"
+# service = "prayer-status"
