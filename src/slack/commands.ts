@@ -3,7 +3,9 @@ import { deleteInstall, getInstall, updateSettings, type InstallRow, type Settin
 import { log, type Env } from '../env';
 import { PrayerTimesError, type Location } from '../prayer/aladhan';
 import { parsePrayerList, parseStoredPrayers, type PrayerName } from '../prayer/prayers';
+import { findGovernorate, governorateLabel } from '../prayer/governorates';
 import { ensureLocationTimes } from '../prayer/sync';
+import { governoratePicker } from './interactive';
 import { revokeToken } from './api';
 
 export type Command =
@@ -18,6 +20,7 @@ export type Command =
   | { type: 'jumuah'; minutes: number }
   | { type: 'offset'; minutes: number }
   | { type: 'city'; city: string; country: string }
+  | { type: 'choose_location' }
   | { type: 'method'; method: number }
   | { type: 'emoji'; emoji: string }
   | { type: 'text'; text: string }
@@ -101,7 +104,13 @@ export function parseCommand(text: string): Command {
       const method = parseIntInRange(argument, LIMITS.method);
       return method !== null ? { type: 'method', method } : error('Give an Aladhan method number from 0 to 23. Egypt uses 5. List: https://aladhan.com/calculation-methods');
     }
+    case 'location':
+    case 'governorate':
+      return { type: 'choose_location' };
     case 'city': {
+      if (argument === '') {
+        return { type: 'choose_location' };
+      }
       const [city = '', country = '', ...extra] = argument.split(',').map((part) => part.trim());
       if (city === '' || country === '' || extra.length > 0) {
         return error('Give a city and a country, for example: `/prayer city Alexandria, Egypt`.');
@@ -137,6 +146,12 @@ function titleCase(value: string): string {
   return value.replace(/(^|[\s-])(\p{L})/gu, (_match, separator: string, letter: string) => separator + letter.toUpperCase());
 }
 
+/** "القاهرة - Cairo" for a governorate, else "City, Country". Escaped for Slack. */
+export function locationLabel(city: string, country: string): string {
+  const governorate = findGovernorate(city, country);
+  return slackEscape(governorate ? governorateLabel(governorate) : `${titleCase(city)}, ${titleCase(country)}`);
+}
+
 function helpText(env: Env): string {
   return [
     '*Prayer Status* sets your Slack status and pauses notifications at prayer times.',
@@ -149,7 +164,8 @@ function helpText(env: Env): string {
     '`/prayer duration 20` minutes per prayer',
     "`/prayer jumuah 60` minutes for Jumu'ah (Friday Dhuhr)",
     '`/prayer offset 5` start minutes after the adhan',
-    '`/prayer city Alexandria, Egypt` set your location',
+    '`/prayer city` choose your governorate from a list',
+    '`/prayer city Dubai, UAE` set a place outside Egypt',
     '`/prayer method 5` calculation method (Egypt = 5)',
     '`/prayer emoji :mosque:` and `/prayer text At prayer` set the status',
     '`/prayer dnd on|off` pause notifications too',
@@ -161,7 +177,7 @@ function settingsText(install: InstallRow): string {
   const prayers = parseStoredPrayers(install.prayers);
   return [
     '*Your Prayer Status settings*',
-    `• Location: ${slackEscape(titleCase(install.city))}, ${slackEscape(titleCase(install.country))} (method ${install.method})`,
+    `• Location: ${locationLabel(install.city, install.country)} (method ${install.method})`,
     `• Prayers: ${prayers.length > 0 ? prayers.join(', ') : 'none'}`,
     `• Length: ${install.duration_minutes} min, Jumu'ah ${install.jumuah_minutes} min, starting ${install.offset_minutes} min after the adhan`,
     `• Status: ${install.status_emoji} ${slackEscape(install.status_text)}`,
@@ -212,7 +228,7 @@ async function todayText(env: Env, install: InstallRow, now: number): Promise<st
       return `• ${name}: ${formatTime.format(new Date(row.starts_at * 1000))}${enabled.has(row.prayer) ? '  :white_check_mark:' : ''}`;
     });
 
-  return [`*Prayer times today in ${slackEscape(titleCase(install.city))}* (${timezone})`, ...lines, '', ':white_check_mark: = your status changes'].join('\n');
+  return [`*Prayer times today in ${locationLabel(install.city, install.country)}* (${timezone})`, ...lines, '', ':white_check_mark: = your status changes'].join('\n');
 }
 
 /** Loads times for a new location first, so a typo never saves. Returns an error message or null. */
@@ -280,8 +296,10 @@ export async function handleCommand(env: Env, form: URLSearchParams, now: number
       if (problem !== null) {
         return reply(problem);
       }
-      return save({ city: command.city, country: command.country }, `Location set to ${slackEscape(titleCase(command.city))}, ${slackEscape(titleCase(command.country))}.`);
+      return save({ city: command.city, country: command.country }, `Location set to ${locationLabel(command.city, command.country)}.`);
     }
+    case 'choose_location':
+      return Response.json(governoratePicker(install.city, install.country));
     case 'method': {
       const problem = await checkLocation(env, { city: install.city, country: install.country, method: command.method }, now);
       if (problem !== null) {

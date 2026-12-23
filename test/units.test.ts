@@ -135,10 +135,11 @@ describe('Aladhan client', () => {
       return Response.json(sample);
     }) as unknown as typeof fetch;
 
-    const day = await fetchDayTimes({ city: 'cairo', country: 'egypt', method: 5 }, new Date(Date.UTC(2026, 11, 25)), fetcher);
+    const day = await fetchDayTimes({ city: 'dubai', country: 'uae', method: 5 }, new Date(Date.UTC(2026, 11, 25)), fetcher);
 
     expect(requested).toContain('/timingsByCity/25-12-2026');
     expect(requested).toContain('method=5');
+    expect(requested).toContain('city=dubai');
     expect(day.date).toBe('2026-12-25');
     expect(day.isFriday).toBe(true);
     expect(day.timezone).toBe('Africa/Cairo');

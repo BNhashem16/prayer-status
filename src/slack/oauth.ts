@@ -102,7 +102,7 @@ export async function handleOAuthCallback(request: Request, env: Env, now: numbe
 
   return htmlPage(
     'Prayer Status is on',
-    'Your Slack status now changes at prayer times. The default is Cairo, Egypt, for Dhuhr, Asr and Maghrib. In Slack, type <code>/prayer</code> to see and change your settings.',
+    'Your Slack status now changes at prayer times. The default is Cairo, Egypt, for Dhuhr, Asr and Maghrib. In Slack, type <code>/prayer city</code> to choose your governorate, or <code>/prayer</code> to see all settings.',
     200,
     clearCookie,
   );

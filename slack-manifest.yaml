@@ -13,7 +13,7 @@ features:
     - command: /prayer
       url: YOUR-WORKER-URL/slack/commands
       description: See and change your prayer status settings
-      usage_hint: help | today | settings | pause | resume
+      usage_hint: help | today | settings | city | pause | resume
       should_escape: false
 oauth_config:
   redirect_urls:
@@ -26,6 +26,9 @@ oauth_config:
       - users.profile:write
       - dnd:write
 settings:
+  interactivity:
+    is_enabled: true
+    request_url: YOUR-WORKER-URL/slack/interactive
   event_subscriptions:
     request_url: YOUR-WORKER-URL/slack/events
     bot_events:

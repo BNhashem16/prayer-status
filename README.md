@@ -26,7 +26,8 @@ Type `/prayer` in Slack:
 | `/prayer duration 20` | Minutes per prayer (5–120) |
 | `/prayer jumuah 60` | Minutes for Jumu'ah on Friday (10–180) |
 | `/prayer offset 5` | Start this many minutes after the adhan (0–30) |
-| `/prayer city Alexandria, Egypt` | Your city and country |
+| `/prayer city` | Pick your governorate (all 27 in Egypt) from a dropdown |
+| `/prayer city Dubai, UAE` | A city outside Egypt, typed as city and country |
 | `/prayer method 5` | [Calculation method](https://aladhan.com/calculation-methods) (Egypt = 5) |
 | `/prayer emoji :mosque:` | Status emoji |
 | `/prayer text At prayer` | Status text |

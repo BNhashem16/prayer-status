@@ -1,4 +1,5 @@
 import { isRecord, asString } from '../util';
+import { findGovernorate } from './governorates';
 import { PRAYERS, type PrayerName } from './prayers';
 
 export interface Location {
@@ -39,9 +40,19 @@ export function isoDate(day: Date): string {
 
 /** Fetches one day of prayer times. Free public API: https://aladhan.com/prayer-times-api */
 export async function fetchDayTimes(location: Location, day: Date, fetcher: typeof fetch = fetch): Promise<DayTimes> {
-  const url = new URL(`https://api.aladhan.com/v1/timingsByCity/${aladhanDateParam(day)}`);
-  url.searchParams.set('city', location.city);
-  url.searchParams.set('country', location.country);
+  const governorate = findGovernorate(location.city, location.country);
+  let url: URL;
+  if (governorate) {
+    // why: coordinates avoid Aladhan's city-name lookup, which can miss or pick the wrong place.
+    url = new URL(`https://api.aladhan.com/v1/timings/${aladhanDateParam(day)}`);
+    url.searchParams.set('latitude', String(governorate.latitude));
+    url.searchParams.set('longitude', String(governorate.longitude));
+    url.searchParams.set('timezonestring', 'Africa/Cairo');
+  } else {
+    url = new URL(`https://api.aladhan.com/v1/timingsByCity/${aladhanDateParam(day)}`);
+    url.searchParams.set('city', location.city);
+    url.searchParams.set('country', location.country);
+  }
   url.searchParams.set('method', String(location.method));
   url.searchParams.set('iso8601', 'true');
 

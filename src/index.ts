@@ -3,12 +3,15 @@ import { handleInternalRun, runTick } from './jobs/tick';
 import { syncAllLocations } from './prayer/sync';
 import { handleCommand } from './slack/commands';
 import { handleEvent } from './slack/events';
+import { handleInteraction } from './slack/interactive';
 import { handleInstall, handleOAuthCallback } from './slack/oauth';
 import { verifySlackSignature } from './slack/verify';
 import { htmlPage } from './util';
 
 /** Must match the second cron in wrangler.toml. */
 const HOURLY_CRON = '7 * * * *';
+
+const SLACK_POST_PATHS = new Set(['/slack/commands', '/slack/events', '/slack/interactive']);
 
 function parseJson(body: string): unknown {
   try {
@@ -18,7 +21,7 @@ function parseJson(body: string): unknown {
   }
 }
 
-async function handleSlackPost(request: Request, env: Env, pathname: string, now: number): Promise<Response> {
+async function handleSlackPost(request: Request, env: Env, ctx: ExecutionContext, pathname: string, now: number): Promise<Response> {
   const body = await request.text();
   const isSigned = await verifySlackSignature(
     env.SLACK_SIGNING_SECRET,
@@ -30,11 +33,17 @@ async function handleSlackPost(request: Request, env: Env, pathname: string, now
   if (!isSigned) {
     return new Response('Invalid signature', { status: 401 });
   }
-  return pathname === '/slack/commands' ? handleCommand(env, new URLSearchParams(body), now) : handleEvent(env, parseJson(body));
+  if (pathname === '/slack/commands') {
+    return handleCommand(env, new URLSearchParams(body), now);
+  }
+  if (pathname === '/slack/interactive') {
+    return handleInteraction(env, new URLSearchParams(body), now, (work) => ctx.waitUntil(work));
+  }
+  return handleEvent(env, parseJson(body));
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(request.url);
     const now = nowSeconds();
 
@@ -51,8 +60,8 @@ export default {
       if (request.method === 'GET' && pathname === '/slack/oauth/callback') {
         return await handleOAuthCallback(request, env, now);
       }
-      if (request.method === 'POST' && (pathname === '/slack/commands' || pathname === '/slack/events')) {
-        return await handleSlackPost(request, env, pathname, now);
+      if (request.method === 'POST' && SLACK_POST_PATHS.has(pathname)) {
+        return await handleSlackPost(request, env, ctx, pathname, now);
       }
       if (request.method === 'POST' && pathname === '/internal/run') {
         return await handleInternalRun(request, env);
