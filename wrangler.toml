@@ -11,12 +11,12 @@ crons = ["* * * * *", "7 * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "prayer-status"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "31c55bcb-6b25-453e-936b-7c4db2f695ed"
 migrations_dir = "migrations"
 
 [vars]
 # Your Worker URL, without a trailing slash.
-APP_URL = "https://prayer-status.YOUR-SUBDOMAIN.workers.dev"
+APP_URL = "https://prayer-status.prayer-slack.workers.dev"
 
 # Optional, after the first deploy: lets one cron run hand extra users to
 # more runs of the same Worker (each run may only make 50 outside requests).
